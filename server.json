@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
   "name": "io.github.mselcukozturk/hevy2whoop",
   "description": "Copy Hevy strength workouts into WHOOP Strength Trainer sets with reps and weight",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "websiteUrl": "https://github.com/mselcukozturk/hevy2whoop",
   "repository": {
     "url": "https://github.com/mselcukozturk/hevy2whoop",
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "hevy2whoop",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       },

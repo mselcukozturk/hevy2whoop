@@ -96,9 +96,10 @@ Ask the user to run this in their own terminal:
 totem auth
 ```
 
-It asks for the WHOOP email, the password, and an SMS code if the account
-has two-factor sign-in. totem stores only tokens and deletes the password
-afterwards. Wait until the user says it finished.
+It opens a browser window on WHOOP's own site, where the user signs in
+(two-factor included). totem stores only tokens and never sees the password.
+On a machine without a browser, use `totem auth --paste`. Wait until the user
+says it finished.
 
 ```bash
 node <REPO>/hevy2whoop.mjs catalog bench
@@ -141,7 +142,8 @@ header line and one of:
 | `Hevy API error: 401` | Wrong key, or the account is not on Hevy Pro. Step 5. |
 | `No Hevy workout found.` | The account has no workout yet. Ask the user to log one, or use `--from`/`--to`. |
 | `totem is not installed` | Step 3; check that `totem` is on `PATH`. |
-| `Run totem auth` or `401` from WHOOP | Step 4. The WHOOP sign-in lasts about 30 days. |
+| `totem 2 or newer is required` | Step 3; update totem. |
+| `Run totem auth` or `401` from WHOOP | Step 4. totem renews the sign-in on its own; run this only if the login ended. |
 | `Unknown exercise IDs` | A mapping entry has a wrong WHOOP ID. Fix it with `catalog` (step 7). |
 
 Show the user the output.

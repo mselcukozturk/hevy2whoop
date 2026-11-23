@@ -50,7 +50,7 @@ MCP client can run the sync on request ("copy yesterday's workout to WHOOP").
 - Hevy Pro (the Hevy API key is available only on Pro):
   [hevy.com/settings?developer](https://hevy.com/settings?developer)
 - A WHOOP account
-- totem, installed and signed in
+- totem 2 or newer, installed and signed in
 
 ## Installation
 
@@ -63,7 +63,7 @@ export HEVY_API_KEY=your-hevy-api-key
 ```
 
 hevy2whoop has no npm dependencies. It starts `totem start` from your `PATH`.
-totem's WHOOP sign-in lasts about 30 days; when it expires, run `totem auth` again.
+totem keeps its WHOOP sign-in fresh on its own. If it reports that the login ended, run `totem auth` again.
 
 ## Usage
 

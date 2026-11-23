@@ -1,4 +1,4 @@
-// Fake `totem start`: an MCP stdio server with the four WHOOP tools hevy2whoop uses.
+// Fake `totem start`: an MCP stdio server with the WHOOP tools and catalog resource hevy2whoop uses.
 // State (existing activities, valid exercise IDs, failure mode) and the call log live in FAKE_TOTEM_STATE.
 import fs from 'node:fs';
 
@@ -23,14 +23,15 @@ function callTool(name, args) {
   if (current.mode === 'expired') {
     result = text({ error: 'WHOOP API 401 Unauthorized' }, true);
   } else if (name === 'whoop_workouts') {
-    const start = new Date(args.start), end = new Date(args.end);
     if (current.mode.startsWith('conflict_')) cachedActivities ??= [...current.activities];
-    result = text({ workouts: (cachedActivities ?? current.activities).filter(a => new Date(a.start) >= start && new Date(a.start) <= end) });
-  } else if (name === 'whoop_lift_catalog') {
-    result = text({ exercises: current.validIds
-      .filter(id => !args.search || id.toLowerCase().includes(args.search.toLowerCase()))
-      .map(id => ({ exercise_id: id, name: `Name of ${id}` })) });
+    const listed = (cachedActivities ?? current.activities).filter(a => a.start.slice(0, 10) >= args.start_date && a.start.slice(0, 10) <= args.end_date);
+    result = text({
+      count: listed.length,
+      columns: ['activity_id', 'type', 'internal_name', 'start', 'min', 'status', 'strain'],
+      rows: listed.map(a => [a.id, 'CARDIO', a.sport_name, a.start, Math.round((new Date(a.end) - new Date(a.start)) / 60000), 'COMPLETE', null]),
+    });
   } else if (name === 'whoop_lift_log') {
+    if (!args.unit) { result = text({ error: 'Say which unit the weights are in' }, true); save(current); return result; }
     const unknown = args.exercises.map(e => e.exercise_id).filter(id => !current.validIds.includes(id));
     if (unknown.length) result = text({ error: 'Unknown exercise IDs', unknown_exercises: unknown }, true);
     else if (current.failNames.includes(args.name)) result = text({ error: 'WHOOP API 500 Internal Server Error' }, true);
@@ -62,6 +63,10 @@ process.stdin.on('data', chunk => {
     const message = JSON.parse(buffer.slice(0, index));
     buffer = buffer.slice(index + 1);
     if (message.method === 'initialize') reply(message.id, { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'fake-totem', version: '0' } });
-    else if (message.method === 'tools/call') reply(message.id, callTool(message.params.name, message.params.arguments));
+    else if (message.method === 'resources/read') {
+      const current = load();
+      const catalog = { columns: ['exercise_id', 'name', 'volume_input_format'], rows: current.validIds.map(id => [id, `Name of ${id}`, 'WEIGHT']) };
+      reply(message.id, { contents: [{ uri: message.params.uri, mimeType: 'application/json', text: JSON.stringify(catalog) }] });
+    } else if (message.method === 'tools/call') reply(message.id, callTool(message.params.name, message.params.arguments));
   }
 });

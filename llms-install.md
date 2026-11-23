@@ -7,7 +7,7 @@ server for a user. Follow the steps in order and stop where a human decision is 
 
 - Node.js >= 24 on the user's machine.
 - A Hevy Pro account and an API key (`HEVY_API_KEY`).
-- `totem` (the WHOOP bridge) installed and signed in by the user, because WHOOP has no public
+- `totem` 2 or newer (the WHOOP bridge) installed and signed in by the user, because WHOOP has no public
   write API: `npm install -g @thebriangao/totem` then `totem auth`.
 
 ## 2. Install the MCP server

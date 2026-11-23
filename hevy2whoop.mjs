@@ -9,10 +9,11 @@ import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const HEVY_API_URL = process.env.HEVY_API_URL || 'https://api.hevyapp.com';
 const MAPPING_FILE = fileURLToPath(new URL('./mapping.json', import.meta.url));
 const MATCH_TOLERANCE_MS = 2 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const SEARCH_MARGIN_MS = 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 60 * 1000;
 const USAGE = `Usage:
@@ -146,13 +147,25 @@ function openWhoop() {
     capabilities: {},
     clientInfo: { name: 'hevy2whoop', version: VERSION },
   }).then(() => server.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n'));
+  const readResource = async uri => {
+    const message = await request('resources/read', { uri });
+    const text = message.result?.contents?.[0]?.text;
+    if (message.error || typeof text !== 'string') throw new Error(`totem 2 or newer is required (${uri}: ${message.error?.message ?? 'no content'}). Run: npm install -g @thebriangao/totem`);
+    return JSON.parse(text);
+  };
   return ready.then(() => ({
     call,
+    readResource,
     close: () => { server.removeAllListeners('exit'); server.kill(); },
   }));
 }
 
-function buildLiftPayload(workout, mapping) {
+async function readExerciseCatalog(whoop) {
+  const { columns, rows } = await whoop.readResource('whoop://catalog/exercises');
+  return rows.map(row => Object.fromEntries(columns.map((column, index) => [column, row[index]])));
+}
+
+function buildLiftPayload(workout, mapping, catalog) {
   const movements = [], unmapped = [], skipped = [];
   for (const exercise of workout.exercises || []) {
     const sets = (exercise.sets || []).filter(set => set.type !== 'warmup');
@@ -166,7 +179,13 @@ function buildLiftPayload(workout, mapping) {
       skipped.push(exercise.title);
       continue;
     }
-    for (const exerciseId of entry.whoop) movements.push({ exercise_id: exerciseId, sets });
+    for (const exerciseId of entry.whoop) {
+      // totem refuses weighted 0-rep sets on untimed exercises: WHOOP would award a permanent PR.
+      const timed = catalog.find(item => item.exercise_id === exerciseId)?.volume_input_format === 'TIME';
+      const kept = sets.filter(set => timed || (set.reps ?? 0) > 0 || !(set.weight_kg > 0));
+      if (kept.length < sets.length) skipped.push(`${exercise.title} (${sets.length - kept.length} weighted sets with 0 reps)`);
+      if (kept.length > 0) movements.push({ exercise_id: exerciseId, sets: kept });
+    }
   }
   const setCount = movements.reduce((sum, movement) => sum + movement.sets.length, 0);
   if (setCount === 0) return { payload: null, unmapped, skipped };
@@ -183,7 +202,7 @@ function buildLiftPayload(workout, mapping) {
     }),
   }));
   return {
-    payload: { name: workout.title, start: workout.start_time, end: workout.end_time, exercises },
+    payload: { name: workout.title, start: workout.start_time, end: workout.end_time, unit: 'kg', exercises },
     unmapped,
     skipped,
   };
@@ -192,15 +211,24 @@ function buildLiftPayload(workout, mapping) {
 async function findExistingActivity(whoop, workout) {
   const start = new Date(workout.start_time).getTime();
   const end = new Date(workout.end_time).getTime();
+  // totem lists by WHOOP cycle day, so the UTC dates are widened by a day on both sides.
+  const day = ms => new Date(ms).toISOString().slice(0, 10);
   const result = await whoop.call('whoop_workouts', {
-    start: new Date(start - SEARCH_MARGIN_MS).toISOString(),
-    end: new Date(end + SEARCH_MARGIN_MS).toISOString(),
-    limit: 25,
+    start_date: day(start - SEARCH_MARGIN_MS - DAY_MS),
+    end_date: day(Math.min(end + SEARCH_MARGIN_MS, Date.now()) + DAY_MS),
+    limit: 200,
   });
-  const activities = Array.isArray(result) ? result : (result.workouts ?? []);
+  if (result.truncated) throw new Error('WHOOP activity list was truncated; nothing was written.');
+  const column = name => (result.columns ?? []).indexOf(name);
+  const activities = (result.rows ?? []).map(row => ({
+    id: row[column('activity_id')],
+    sport_name: row[column('internal_name')],
+    start: row[column('start')],
+    minutes: row[column('min')],
+  }));
   return activities.find(activity => activity.sport_name === 'weightlifting_msk'
     && Math.abs(new Date(activity.start).getTime() - start) <= MATCH_TOLERANCE_MS
-    && Math.abs(new Date(activity.end).getTime() - end) <= MATCH_TOLERANCE_MS);
+    && Math.abs(new Date(activity.start).getTime() + (activity.minutes ?? 0) * 60000 - end) <= MATCH_TOLERANCE_MS);
 }
 
 // Returns one result per workout, oldest first. Errors of single workouts are recorded, not thrown.
@@ -213,8 +241,9 @@ async function syncWorkouts({ from, to, write }) {
   let whoop = await openWhoop();
   const results = [];
   try {
+    const catalog = await readExerciseCatalog(whoop);
     for (const workout of workouts) {
-      const { payload, unmapped, skipped } = buildLiftPayload(workout, mapping);
+      const { payload, unmapped, skipped } = buildLiftPayload(workout, mapping, catalog);
       const result = { title: workout.title, start: workout.start_time, end: workout.end_time, unmapped, skipped };
       results.push(result);
       if (!payload) {
@@ -277,9 +306,10 @@ async function syncWorkouts({ from, to, write }) {
 async function readCatalog(search) {
   const whoop = await openWhoop();
   try {
-    const result = await whoop.call('whoop_lift_catalog', { ...(search ? { search } : {}), limit: 372 });
-    const exercises = Array.isArray(result) ? result : (result.exercises ?? []);
-    return exercises.map(exercise => ({ exercise_id: exercise.exercise_id, name: exercise.name }));
+    const needle = search?.toLowerCase();
+    return (await readExerciseCatalog(whoop))
+      .filter(exercise => !needle || exercise.exercise_id.toLowerCase().includes(needle) || exercise.name.toLowerCase().includes(needle))
+      .map(exercise => ({ exercise_id: exercise.exercise_id, name: exercise.name }));
   } finally {
     whoop.close();
   }
