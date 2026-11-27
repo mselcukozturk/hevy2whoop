@@ -1,6 +1,6 @@
 {
   "node": "v24.22.0",
-  "passed": 27,
+  "passed": 28,
   "failed": 0,
   "scenarios": [
     {
@@ -1125,7 +1125,7 @@
           ],
           "code": 1,
           "stdout": "",
-          "stderr": "Cannot read /tmp/hevy2whoop-e2e-jh1Uqr/tool/mapping.json: Unexpected end of JSON input\n",
+          "stderr": "Cannot read /home/selcuk/.t3/userdata/antigravity-tmp/ac0a3dfd6ddd/run-0up0OZ/hevy2whoop-e2e-6SsNKB/tool/mapping.json: Unexpected end of JSON input\n",
           "hevyRequests": [],
           "totemStarted": 0,
           "whoopCalls": [],
@@ -2461,7 +2461,7 @@
           ],
           "code": 1,
           "stdout": "",
-          "stderr": "Cannot read /tmp/hevy2whoop-e2e-jh1Uqr/broken-mapping.json: Unexpected end of JSON input\n",
+          "stderr": "Cannot read /home/selcuk/.t3/userdata/antigravity-tmp/ac0a3dfd6ddd/run-0up0OZ/hevy2whoop-e2e-6SsNKB/broken-mapping.json: Unexpected end of JSON input\n",
           "hevyRequests": [
             "/v1/workouts?page=1&pageSize=10"
           ],
@@ -2522,6 +2522,65 @@
             "sync",
             "--write"
           ],
+          "code": 1,
+          "stdout": "",
+          "stderr": "totem exited with code 1. Node.js v24.22.0\n",
+          "hevyRequests": [
+            "/v1/workouts?page=1&pageSize=10",
+            "/v1/workouts?page=1&pageSize=10"
+          ],
+          "totemStarted": 2,
+          "whoopCalls": [
+            {
+              "name": "whoop_workouts",
+              "arguments": {
+                "start_date": "2026-10-29",
+                "end_date": "2026-10-31",
+                "limit": 200
+              }
+            },
+            {
+              "name": "whoop_lift_log",
+              "arguments": {
+                "name": "Push Day",
+                "start": "2026-10-30T15:00:00.000Z",
+                "end": "2026-10-30T16:00:00.000Z",
+                "unit": "kg",
+                "exercises": [
+                  {
+                    "exercise_id": "BENCHPRESS_BARBELL",
+                    "sets": [
+                      {
+                        "reps": 8,
+                        "weight": 80,
+                        "time_seconds": 1800
+                      },
+                      {
+                        "reps": 6,
+                        "weight": 80,
+                        "time_seconds": 1800
+                      }
+                    ]
+                  }
+                ],
+                "confirm": true
+              }
+            }
+          ],
+          "activities": [
+            {
+              "id": "activity-1",
+              "sport_name": "weightlifting_msk",
+              "start": "2026-10-30T15:00:00.000Z",
+              "end": "2026-10-30T16:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "args": [
+            "sync",
+            "--write"
+          ],
           "code": 0,
           "stdout": "\n2026-10-30 18:00–19:00  Push Day\n  written: activity activity-1 (1 exercises, 2 sets)\n",
           "stderr": "",
@@ -2564,81 +2623,6 @@
                   }
                 ],
                 "confirm": true
-              }
-            },
-            {
-              "name": "whoop_workouts",
-              "arguments": {
-                "start_date": "2026-10-29",
-                "end_date": "2026-10-31",
-                "limit": 200
-              }
-            }
-          ],
-          "activities": [
-            {
-              "id": "activity-1",
-              "sport_name": "weightlifting_msk",
-              "start": "2026-10-30T15:00:00.000Z",
-              "end": "2026-10-30T16:00:00.000Z"
-            }
-          ]
-        },
-        {
-          "args": [
-            "sync",
-            "--write"
-          ],
-          "code": 0,
-          "stdout": "\n2026-10-30 18:00–19:00  Push Day\n  already in WHOOP: activity activity-1\n",
-          "stderr": "",
-          "hevyRequests": [
-            "/v1/workouts?page=1&pageSize=10",
-            "/v1/workouts?page=1&pageSize=10"
-          ],
-          "totemStarted": 2,
-          "whoopCalls": [
-            {
-              "name": "whoop_workouts",
-              "arguments": {
-                "start_date": "2026-10-29",
-                "end_date": "2026-10-31",
-                "limit": 200
-              }
-            },
-            {
-              "name": "whoop_lift_log",
-              "arguments": {
-                "name": "Push Day",
-                "start": "2026-10-30T15:00:00.000Z",
-                "end": "2026-10-30T16:00:00.000Z",
-                "unit": "kg",
-                "exercises": [
-                  {
-                    "exercise_id": "BENCHPRESS_BARBELL",
-                    "sets": [
-                      {
-                        "reps": 8,
-                        "weight": 80,
-                        "time_seconds": 1800
-                      },
-                      {
-                        "reps": 6,
-                        "weight": 80,
-                        "time_seconds": 1800
-                      }
-                    ]
-                  }
-                ],
-                "confirm": true
-              }
-            },
-            {
-              "name": "whoop_workouts",
-              "arguments": {
-                "start_date": "2026-10-29",
-                "end_date": "2026-10-31",
-                "limit": 200
               }
             }
           ],
@@ -3190,6 +3174,133 @@
               "sport_name": "running",
               "start": "2026-10-30T15:00:00.000Z",
               "end": "2026-10-30T16:00:00.000Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F24",
+      "description": "Weightlifting activity with attached Strength Trainer sets is recognized as already in WHOOP",
+      "passed": true,
+      "checks": [
+        {
+          "label": "attached weightlifting activity reported as already in WHOOP",
+          "passed": true
+        },
+        {
+          "label": "log tool not called when sets are already attached",
+          "passed": true
+        },
+        {
+          "label": "plain weightlifting activity without sets is not treated as already in WHOOP",
+          "passed": true
+        },
+        {
+          "label": "preview still runs when weightlifting activity has no sets",
+          "passed": true
+        }
+      ],
+      "runs": [
+        {
+          "args": [
+            "sync",
+            "--write"
+          ],
+          "code": 0,
+          "stdout": "\n2026-10-30 18:00–19:00  Push Day\n  already in WHOOP: activity attached-1\n",
+          "stderr": "",
+          "hevyRequests": [
+            "/v1/workouts?page=1&pageSize=10"
+          ],
+          "totemStarted": 1,
+          "whoopCalls": [
+            {
+              "name": "whoop_workouts",
+              "arguments": {
+                "start_date": "2026-10-29",
+                "end_date": "2026-10-31",
+                "limit": 200
+              }
+            },
+            {
+              "name": "whoop_lift_sessions",
+              "arguments": {
+                "activity_id": "attached-1"
+              }
+            }
+          ],
+          "activities": [
+            {
+              "id": "attached-1",
+              "sport_name": "weightlifting",
+              "start": "2026-10-30T15:00:00.000Z",
+              "end": "2026-10-30T16:00:00.000Z",
+              "has_sets": true
+            }
+          ]
+        },
+        {
+          "args": [
+            "sync"
+          ],
+          "code": 0,
+          "stdout": "\n2026-10-30 18:00–19:00  Push Day\n  preview: would write 1 exercises, 2 sets (run with --write to write)\n",
+          "stderr": "",
+          "hevyRequests": [
+            "/v1/workouts?page=1&pageSize=10"
+          ],
+          "totemStarted": 1,
+          "whoopCalls": [
+            {
+              "name": "whoop_workouts",
+              "arguments": {
+                "start_date": "2026-10-29",
+                "end_date": "2026-10-31",
+                "limit": 200
+              }
+            },
+            {
+              "name": "whoop_lift_sessions",
+              "arguments": {
+                "activity_id": "plain-1"
+              }
+            },
+            {
+              "name": "whoop_lift_log",
+              "arguments": {
+                "name": "Push Day",
+                "start": "2026-10-30T15:00:00.000Z",
+                "end": "2026-10-30T16:00:00.000Z",
+                "unit": "kg",
+                "exercises": [
+                  {
+                    "exercise_id": "BENCHPRESS_BARBELL",
+                    "sets": [
+                      {
+                        "reps": 8,
+                        "weight": 80,
+                        "time_seconds": 1800
+                      },
+                      {
+                        "reps": 6,
+                        "weight": 80,
+                        "time_seconds": 1800
+                      }
+                    ]
+                  }
+                ],
+                "confirm": false
+              }
+            }
+          ],
+          "activities": [
+            {
+              "id": "plain-1",
+              "sport_name": "weightlifting",
+              "start": "2026-10-30T15:00:00.000Z",
+              "end": "2026-10-30T16:00:00.000Z",
+              "has_sets": false
             }
           ]
         }

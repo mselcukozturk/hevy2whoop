@@ -226,9 +226,20 @@ async function findExistingActivity(whoop, workout) {
     start: row[column('start')],
     minutes: row[column('min')],
   }));
-  return activities.find(activity => activity.sport_name === 'weightlifting_msk'
-    && Math.abs(new Date(activity.start).getTime() - start) <= MATCH_TOLERANCE_MS
-    && Math.abs(new Date(activity.start).getTime() + (activity.minutes ?? 0) * 60000 - end) <= MATCH_TOLERANCE_MS);
+  const matchesWindow = activity =>
+    Math.abs(new Date(activity.start).getTime() - start) <= MATCH_TOLERANCE_MS
+    && Math.abs(new Date(activity.start).getTime() + (activity.minutes ?? 0) * 60000 - end) <= MATCH_TOLERANCE_MS;
+  const direct = activities.find(activity => activity.sport_name === 'weightlifting_msk' && matchesWindow(activity));
+  if (direct) return direct;
+  // Strength Trainer sets attached to an existing weightlifting activity keep internal_name "weightlifting".
+  for (const activity of activities) {
+    if (activity.sport_name !== 'weightlifting' || !matchesWindow(activity)) continue;
+    const detail = await whoop.call('whoop_lift_sessions', { activity_id: activity.id });
+    if ((detail.sessions ?? []).some(session => session.id === activity.id && (session.exercises?.length ?? 0) > 0)) {
+      return activity;
+    }
+  }
+  return undefined;
 }
 
 // Returns one result per workout, oldest first. Errors of single workouts are recorded, not thrown.

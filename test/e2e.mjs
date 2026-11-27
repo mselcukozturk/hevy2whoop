@@ -422,6 +422,17 @@ await scenario('F22 F23', '409 remains an error without a matching Strength Trai
   }
 });
 
+await scenario('F24', 'Weightlifting activity with attached Strength Trainer sets is recognized as already in WHOOP', async ({ run, expect }) => {
+  prepare({ workouts: [latest], activities: [{ id: 'attached-1', sport_name: 'weightlifting', start: latest.start_time, end: latest.end_time, has_sets: true }] });
+  const attached = await run(['sync', '--write']);
+  expect(attached.code === 0 && attached.stdout.includes('already in WHOOP: activity attached-1'), 'attached weightlifting activity reported as already in WHOOP');
+  expect(logCalls(attached).length === 0, 'log tool not called when sets are already attached');
+  prepare({ workouts: [latest], activities: [{ id: 'plain-1', sport_name: 'weightlifting', start: latest.start_time, end: latest.end_time, has_sets: false }] });
+  const plain = await run(['sync']);
+  expect(plain.code === 0 && !plain.stdout.includes('already in WHOOP'), 'plain weightlifting activity without sets is not treated as already in WHOOP');
+  expect(logCalls(plain).length === 1, 'preview still runs when weightlifting activity has no sets');
+});
+
 server.close();
 fs.rmSync(work, { recursive: true, force: true });
 const passed = results.filter(result => result.passed).length;
