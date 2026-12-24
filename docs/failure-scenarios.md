@@ -51,3 +51,9 @@ Defined before the fix and exercised through real CLI and MCP child processes.
 | F21 | Another writer creates the matching Strength Trainer activity after the first read; the write returns 409 and the original totem process retains the empty list | Open a new totem session for the retry. Report the matching activity and exit 0 without another write. Cover both CLI and MCP. |
 | F22 | A write returns 409 but no matching activity exists | Exit 1, preserve the conflict error, and do not retry the write. |
 | F23 | A write returns 409 and an activity with the same times belongs to another sport | Exit 1; do not claim a successful Strength Trainer sync or create another activity. |
+
+## Stored identity (2026-12-24)
+
+| # | Scenario | Required behaviour |
+|---|---|---|
+| F25 | A written or matched activity gets different start and end times in WHOOP | The next run reports the stored activity and writes nothing. |

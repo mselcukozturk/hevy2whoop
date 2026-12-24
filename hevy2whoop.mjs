@@ -242,6 +242,20 @@ async function findExistingActivity(whoop, workout) {
   return undefined;
 }
 
+// Links a Hevy workout to its WHOOP activity, so later runs do not depend on matching times.
+function identityFile(workout) {
+  const identity = createHash('sha256').update(JSON.stringify([HEVY_API_URL, workout.id])).digest('hex');
+  return path.join(homedir(), '.local', 'state', 'hevy2whoop', identity + '.json');
+}
+
+function saveIdentity(workout, status, activityId) {
+  const file = identityFile(workout);
+  const temporary = file + '.' + process.pid + '.tmp';
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(temporary, JSON.stringify({ status, workout_id: workout.id, activity_id: activityId }), { mode: 0o600 });
+  fs.renameSync(temporary, file);
+}
+
 // Returns one result per workout, oldest first. Errors of single workouts are recorded, not thrown.
 async function syncWorkouts({ from, to, write }) {
   if (!process.env.HEVY_API_KEY) throw new Error('HEVY_API_KEY is not set. Generate a key at https://hevy.com/settings?developer');
@@ -265,17 +279,18 @@ async function syncWorkouts({ from, to, write }) {
       result.set_count = payload.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
       let record = null;
       try {
-        const existing = await findExistingActivity(whoop, workout);
+        const file = identityFile(workout);
+        const linkedId = fs.existsSync(file) ? readJson(file).activity_id : undefined;
+        const existing = linkedId ? { id: linkedId } : await findExistingActivity(whoop, workout);
         if (existing) {
+          if (write && !linkedId) saveIdentity(workout, 'found', existing.id);
           Object.assign(result, { status: 'already_in_whoop', activity_id: existing.id });
         } else if (!write) {
           await whoop.call('whoop_lift_log', { ...payload, confirm: false });
           result.status = 'preview';
         } else {
-          const directory = path.join(homedir(), '.local', 'state', 'hevy2whoop');
-          fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-          const identity = createHash('sha256').update(JSON.stringify([HEVY_API_URL, workout.id])).digest('hex');
-          record = path.join(directory, identity + '.json');
+          fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+          record = file;
           try {
             fs.writeFileSync(record, JSON.stringify({ status: 'reserved', workout_id: workout.id }), { flag: 'wx', mode: 0o600 });
           } catch (error) {
@@ -284,9 +299,7 @@ async function syncWorkouts({ from, to, write }) {
           }
           const receipt = await whoop.call('whoop_lift_log', { ...payload, confirm: true });
           if (!receipt.activity_id) throw new Error('WHOOP did not return an activity ID; write remains unconfirmed.');
-          const temporary = record + '.' + process.pid + '.tmp';
-          fs.writeFileSync(temporary, JSON.stringify({ status: 'written', workout_id: workout.id, activity_id: receipt.activity_id }), { mode: 0o600 });
-          fs.renameSync(temporary, record);
+          saveIdentity(workout, 'written', receipt.activity_id);
           Object.assign(result, { status: 'written', activity_id: receipt.activity_id });
         }
       } catch (error) {

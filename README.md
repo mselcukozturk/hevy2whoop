@@ -38,7 +38,9 @@ you and to write to WHOOP only after you approve a preview.
    not written.
 3. Checks whether WHOOP already has a Strength Trainer activity that starts and
    ends within 2 minutes of the Hevy workout. If so, the workout is not written
-   again, so repeated runs are safe.
+   again, so repeated runs are safe. The match is stored in `~/.local/state/hevy2whoop/`;
+   later runs use the stored activity even if its times are edited in WHOOP. To
+   write a workout again, delete its file there.
 4. Shows a preview. With `--write`, it logs the workout to WHOOP.
 
 It runs as a command-line tool, or as an MCP server so that Claude or another

@@ -433,6 +433,21 @@ await scenario('F24', 'Weightlifting activity with attached Strength Trainer set
   expect(logCalls(plain).length === 1, 'preview still runs when weightlifting activity has no sets');
 });
 
+await scenario('F25', 'Stored activity is used after its times change in WHOOP', async ({ run, expect }) => {
+  for (const activities of [[], [{ id: 'activity-0', sport_name: 'weightlifting_msk', start: latest.start_time, end: latest.end_time }]]) {
+    prepare({ workouts: [latest], activities });
+    await run(['sync', '--write']);
+    const state = readTotemState();
+    const [activity] = state.activities;
+    activity.start = new Date(Date.parse(latest.start_time) + 20 * 60000).toISOString();
+    const before = state.calls.filter(c => c.name === 'whoop_lift_log' && c.arguments.confirm).length;
+    fs.writeFileSync(stateFile, JSON.stringify(state));
+    const second = await run(['sync', '--write']);
+    expect(second.stdout.includes(`already in WHOOP: activity ${activity.id}`), 'stored activity reported');
+    expect(writes(second).length === before, 'no second write');
+  }
+});
+
 server.close();
 fs.rmSync(work, { recursive: true, force: true });
 const passed = results.filter(result => result.passed).length;
