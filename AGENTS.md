@@ -37,7 +37,7 @@ Node.js 24 veya üstü gerekir. Önizleme varsayılandır; `--write` verilmedik�
 
 ## Bağlı sistemler
 
-- Hermes işi: `/home/selcuk/.hermes/cron/jobs.json` içinde "Idman senkron bildirimi" (id `884672cd66b7`, `5 12,20 * * *`); `sync --write` çalıştırır ve anahtarı `~/.config/asistan/hevy.env` dosyasından yükler.
-- Skill: `/home/selcuk/.hermes/skills/asistan/saglik-takip/SKILL.md`.
+- Zamanlanmış iş: `saglik-idman.timer` (`~/asistan-runtime/units/`); senkron anahtarı `~/.config/asistan/hevy.env` dosyasındadır.
+- Skill: `/home/selcuk/asistan-runtime/.claude/skills/saglik-takip/SKILL.md`.
 - systemd birimi (`/home/selcuk/asistan-runtime/units/*.service`): yok.
 - `/home/selcuk/asistan-runtime/config/projects.json`: yok.
